@@ -1,12 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Pool } from "@/types/supabase";
 
-export default async function MyPoolsPage() {
+async function MyPoolsContent() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -110,6 +111,30 @@ export default async function MyPoolsPage() {
         </section>
       )}
     </div>
+  );
+}
+
+function MyPoolsFallback() {
+  return (
+    <div className="space-y-8 animate-pulse">
+      <header className="space-y-2">
+        <div className="h-8 w-48 bg-muted rounded" />
+        <div className="h-4 w-72 bg-muted rounded" />
+      </header>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="h-40 bg-muted rounded-lg" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function MyPoolsPage() {
+  return (
+    <Suspense fallback={<MyPoolsFallback />}>
+      <MyPoolsContent />
+    </Suspense>
   );
 }
 
