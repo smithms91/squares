@@ -86,15 +86,28 @@ If you wish to just develop locally and not deploy to Vercel, [follow the steps 
 
   Both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` can be found in [your Supabase project's API settings](https://supabase.com/dashboard/project/_?showConnect=true)
 
-5. You can now run the Next.js local development server:
+5. **Set up the database** (Squares pools):
+
+   Run the migrations in your Supabase project (in order):
+   - Open [Supabase Dashboard](https://supabase.com/dashboard) → SQL Editor
+   - Run `supabase/migrations/20250205000000_create_pools_and_claims.sql`
+   - Run `supabase/migrations/20250205000001_profiles_and_invitations.sql`
+   - Run `supabase/migrations/20250205000002_invitation_visibility.sql`
+   - Run `supabase/migrations/20250205000003_pool_members.sql`
+
+   Then enable Realtime (if not auto-enabled):
+   - Go to Database → Replication
+   - Enable replication for `pools` and `pool_claims` tables
+
+6. You can now run the Next.js local development server:
 
    ```bash
    npm run dev
    ```
 
-   The starter kit should now be running on [localhost:3000](http://localhost:3000/).
+   The app should now be running on [localhost:3000](http://localhost:3000/).
 
-6. This template comes with the default shadcn/ui style initialized. If you instead want other ui.shadcn styles, delete `components.json` and [re-install shadcn/ui](https://ui.shadcn.com/docs/installation/next)
+7. This template comes with the default shadcn/ui style initialized. If you instead want other ui.shadcn styles, delete `components.json` and [re-install shadcn/ui](https://ui.shadcn.com/docs/installation/next)
 
 > Check out [the docs for Local Development](https://supabase.com/docs/guides/getting-started/local-development) to also run Supabase locally.
 

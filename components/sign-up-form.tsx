@@ -16,10 +16,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+interface SignUpFormProps extends React.ComponentPropsWithoutRef<"div"> {
+  redirectTo?: string;
+}
+
 export function SignUpForm({
   className,
+  redirectTo,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: SignUpFormProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
@@ -39,16 +44,20 @@ export function SignUpForm({
       return;
     }
 
+    const redirectUrl = redirectTo
+      ? `${window.location.origin}/auth/confirm?next=${encodeURIComponent(redirectTo)}`
+      : `${window.location.origin}/auth/confirm`;
+
     try {
       const { error } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/protected`,
+          emailRedirectTo: redirectUrl,
         },
       });
       if (error) throw error;
-      router.push("/auth/sign-up-success");
+      router.push(`/auth/sign-up-success${redirectTo ? `?redirect=${encodeURIComponent(redirectTo)}` : ""}`);
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
     } finally {
@@ -108,7 +117,10 @@ export function SignUpForm({
             </div>
             <div className="mt-4 text-center text-sm">
               Already have an account?{" "}
-              <Link href="/auth/login" className="underline underline-offset-4">
+              <Link
+                href={redirectTo ? `/auth/login?redirect=${encodeURIComponent(redirectTo)}` : "/auth/login"}
+                className="underline underline-offset-4"
+              >
                 Login
               </Link>
             </div>

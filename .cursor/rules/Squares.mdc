@@ -1,0 +1,79 @@
+---
+alwaysApply: true
+---
+
+→ Agent Rule #1: Use Supabase Realtime for ALL real-time functionality. Do NOT use Socket.IO.
+Core Agent Rules for the Project
+
+Tech Stack & Architecture
+Next.js 16 (App Router only — leverage Server Components, Server Actions, Route Handlers).
+Supabase for: Auth, Database (Postgres), Realtime (Changes + Broadcast + Presence), Storage (if you later add avatars or pool images).
+No separate backend server — everything runs through Next.js + Supabase.
+Deployment target: Vercel (free tier works great; Supabase Realtime is fully compatible).
+
+Authentication & Access Control
+Use Supabase Auth (email + magic links + Google OAuth for ease).
+Every user must be logged in to create/join pools (prevents anonymous spam).
+Pools are public by link only (no discoverability) → shareable slug (e.g. /pool/[slug]).
+Row Level Security (RLS) on tables:
+Pools: Anyone can read if they have the slug; only creator can update/delete.
+Claims: Insert only if square is empty; update only by creator (e.g., mark paid).
+
+Use Supabase createServerClient in Server Components/Actions for secure ops.
+
+Database Schema (Core Tables)SQL-- pools
+id: uuid (pk)
+slug: text (unique, indexed)
+creator_id: uuid (fk → auth.users)
+name: text
+description: text
+event: text  -- e.g. "Super Bowl LX - Seahawks vs Patriots"
+buy_in_suggestion: numeric
+payout_rules: jsonb  -- { q1: 20, halftime: 30, ... }
+status: text ('open', 'locked', 'completed')
+numbers_row: int[]  -- shuffled 0-9 after lock
+numbers_col: int[]  -- shuffled 0-9
+created_at, updated_at
+
+-- pool_claims (one row per claimed square)
+id: uuid (pk)
+pool_id: uuid (fk)
+user_id: uuid (fk → auth.users)
+position_x: int (0-9)  -- column index
+position_y: int (0-9)  -- row index
+display_name: text     -- initials or custom name
+is_paid: boolean (default false, organizer toggles)
+claimed_at: timestamptz→ Use a unique index on (pool_id, position_x, position_y) to prevent double-claims.
+Real-Time Implementation
+Subscribe to changes:
+On pool page load: supabase.channel('pool:' + slug).on('postgres_changes', { event: '*', schema: 'public', table: 'pool_claims', filter: pool_id=eq.${poolId} }, handleClaimChange)
+Same for pools table (status changes, numbers assigned).
+
+Broadcast events (for non-DB actions if needed):
+e.g. supabase.channel('pool:' + slug).send({ type: 'chat', message: 'Game started!' })
+
+Presence (optional but cool):
+Track who's currently viewing the pool → show avatars or count in header ("8 friends viewing").
+
+Use optimistic updates: When user claims a square → update UI instantly, then insert to DB; rollback on error.
+
+Key Flows & Rules
+Create pool → Server Action → insert pool → generate slug → redirect to /pool/[slug].
+Claim square → Client → optimistic UI fill → Server Action → check empty → insert claim → Realtime broadcasts change.
+Lock & randomize → Organizer-only Server Action → shuffle 0-9 twice → update pool row → Realtime pushes numbers to all clients.
+Live scores/winners → Client-side poll (every 30-60s) free NFL/ ESPN API → compute last digits → highlight matching square (no DB needed for this part).
+Paid status → Organizer toggles via Server Action → Realtime updates UI (shows checkmark or green).
+
+Code Style & Best Practices
+Folder structure: /app/(pools)/pool/[slug]/page.tsx, /components/Grid.tsx, /lib/supabase.ts (client + server helpers).
+Use Server Components by default; 'use client' only for interactive parts (grid clicks, subscriptions).
+Error handling: Use toast (sonner) for feedback; never expose Supabase errors to users.
+Type safety: Generate types with supabase gen types typescript --local > types/supabase.ts.
+Security: Never trust client input; validate in Server Actions (e.g. Zod).
+Mobile-first: Tailwind + responsive grid.
+
+Nice-to-Haves (Add Later)
+Chat/comments via Broadcast.
+Presence avatars on grid edges.
+Export grid as image/PDF for sharing.
+Multiple pools per user dashboard.
